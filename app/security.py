@@ -1,0 +1,47 @@
+
+from pwdlib import PasswordHash
+from datetime import datetime, timedelta, timezone
+from jose import JWTError, jwt
+from fastapi.security import OAuth2PasswordBearer
+from fastapi import Depends, HTTPException, status
+from app.infra.database.database import get_db, Session
+from app import crud
+from app.config import settings
+
+settings.SECRET_KEY
+settings.ALGORITHM
+settings.ACESS_TOKEN_EXPIRE_MINUTES
+
+pwb_context = PasswordHash.recommended()
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
+
+def criar_hash_senha(senha: str):
+    return pwb_context.hash(senha)
+
+def verificar_senha(sem_hash: str, com_hash: str):
+    return pwb_context.verify(sem_hash, com_hash)
+
+def criar_token(id_usuario, duracao_token = timedelta(minutes=settings.ACESS_TOKEN_EXPIRE_MINUTES)):
+    data_expiracao = datetime.now(timezone.utc) + duracao_token
+    dict_info = {"sub": str(id_usuario), "exp": data_expiracao}
+    # Correção: algorithm passado como string (ALGORITHM) e não lista
+    jwt_codificado = jwt.encode(dict_info, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    return jwt_codificado
+
+def obter_usuario_atual(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
+    try:
+        jwt_decodificado = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        usuario_id: int = jwt_decodificado.get("sub")
+
+        if usuario_id is None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Credenciais inválidas")
+        
+    except JWTError: 
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Não foi possível validar as credenciais")
+    
+    usuario = crud.buscar_usuario_id(usuario_id=int(usuario_id), db=db)
+
+    if usuario is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuário não encontrado")
+    
+    return usuario
