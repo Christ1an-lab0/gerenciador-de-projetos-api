@@ -22,7 +22,7 @@ Base.metadata.create_all(bind=engine)
 
 @app.get("/")
 def boas_vindas():
-    return {"mensagem": "Boas vindas"}
+    return {"mensagem": "Bem vindo, Navegante!"}
 
 app.include_router(usuario.router)
 app.include_router(projeto.router)

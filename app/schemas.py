@@ -95,3 +95,10 @@ class Autenticacao(BaseModel):
         from_attributes = True
 
 
+class RequsicaoRefresh(BaseModel):
+    refresh_token: str
+
+    class Config:
+        from_attributes = True
+
+

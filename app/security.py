@@ -18,12 +18,27 @@ def criar_hash_senha(senha: str):
 def verificar_senha(sem_hash: str, com_hash: str):
     return pwb_context.verify(sem_hash, com_hash)
 
-def criar_token(id_usuario, duracao_token = timedelta(minutes=settings.ACESS_TOKEN_EXPIRE_MINUTES)):
+def criar_access_token(id_usuario, duracao_token = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)):
     data_expiracao = datetime.now(timezone.utc) + duracao_token
     dict_info = {"sub": str(id_usuario), "exp": data_expiracao}
-    # Correção: algorithm passado como string (ALGORITHM) e não lista
     jwt_codificado = jwt.encode(dict_info, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return jwt_codificado
+
+def criar_refresh_token(id_usuario, duracao_token = timedelta(minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES)):
+    data_expiracao = datetime.now(timezone.utc) + duracao_token
+    dict_info = {"sub":str(id_usuario), "exp":data_expiracao}
+    jwt_codificado = jwt.encode(dict_info,settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    return jwt_codificado 
+
+def verificar_refresh_token(refresh_token: str):
+    try:
+        payload = jwt.decode(refresh_token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        user_id: str = payload.get("sub")
+        if user_id is None:
+            return None
+        return user_id
+    except JWTError:
+        return None
 
 def obter_usuario_atual(token: str | None = Depends(oauth2_scheme), db: Session = Depends(get_db)):
     if not token:
