@@ -1,4 +1,3 @@
-
 from pwdlib import PasswordHash
 from datetime import datetime, timedelta, timezone
 from jose import JWTError, jwt
@@ -8,12 +7,10 @@ from app.infra.database.database import get_db, Session
 from app import crud
 from app.config import settings
 
-settings.SECRET_KEY
-settings.ALGORITHM
-settings.ACESS_TOKEN_EXPIRE_MINUTES
 
 pwb_context = PasswordHash.recommended()
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login", auto_error=False)
+headers_auth = {"WWW-Authenticate": "Bearer"}
 
 def criar_hash_senha(senha: str):
     return pwb_context.hash(senha)
@@ -28,20 +25,39 @@ def criar_token(id_usuario, duracao_token = timedelta(minutes=settings.ACESS_TOK
     jwt_codificado = jwt.encode(dict_info, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return jwt_codificado
 
-def obter_usuario_atual(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
+def obter_usuario_atual(token: str | None = Depends(oauth2_scheme), db: Session = Depends(get_db)):
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Necessário login para acessar esse recurso",
+            headers=headers_auth
+        )
+    
     try:
         jwt_decodificado = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-        usuario_id: int = jwt_decodificado.get("sub")
+        usuario_id: str | None = jwt_decodificado.get("sub")
 
         if usuario_id is None:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Credenciais inválidas")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Credenciais inválidas",
+                headers=headers_auth
+            )
         
     except JWTError: 
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Não foi possível validar as credenciais")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Não foi possível validar as credenciais",
+            headers=headers_auth
+        )
     
     usuario = crud.buscar_usuario_id(usuario_id=int(usuario_id), db=db)
 
     if usuario is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuário não encontrado")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Usuário não encontrado",
+            headers=headers_auth
+        )
     
     return usuario

@@ -27,25 +27,24 @@ def listar_usuarios(db: Session = Depends(get_db)):
 def usuario_login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     tem_cadastro = crud.buscar_usuario(email=form_data.username, db=db)
 
-    if not tem_cadastro:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario não encontrado no sistema")
-    
-    senha_validada = security.verificar_senha(sem_hash=form_data.password, com_hash=tem_cadastro.senha)
-
-    if not senha_validada:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Senha incorreta")
+    if not tem_cadastro or not security.verificar_senha(sem_hash=form_data.password, com_hash=tem_cadastro.senha):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="E-mail ou senha incorretos",
+            headers=security.headers_auth
+        )
     
     acess_token = security.criar_token(id_usuario=tem_cadastro.id)
-    return {"access_token": acess_token, "token_type": "bearer"} 
+    return {"access_token": acess_token, "token_type": "bearer"}
 
 @router.delete("/usuario/{usuario_id}", response_model=schemas.MensagemResponse)
 def deletar_usuario(usuario_id: int, usuario_atual: models.UsuarioModel = Depends(security.obter_usuario_atual), db: Session = Depends(get_db)):
     resultado = crud.deletar_usuario(usuario_id=usuario_id, usuario_atual=usuario_atual, db=db)
 
     if resultado == "nao_encontrado":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Usuario não existe no sistema")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario não existe no sistema")
     if resultado == "não_autorizado":
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Você não tem permissão para deletar esse usuario")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Você não tem permissão para deletar esse usuario")
 
     return {"mensagem": "Usuario deletado com sucesso"}
         
@@ -62,7 +61,7 @@ def atualizar_status_admin(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Você não pode modificar seu proprio status administrador")
     
     if resultado == "nao_autorizado":
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Apenas administradores podem definir novos administradores")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Apenas administradores podem definir novos administradores")
     
     if resultado is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario não encontrado")
