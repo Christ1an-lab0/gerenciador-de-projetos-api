@@ -1,6 +1,7 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict #BaseSettings: É a classe do Pydantic que sabe buscar os valores automaticamente.
 
 class Settings(BaseSettings):
+    DATABASE_URL: str
     SECRET_KEY : str
     ALGORITHM : str
     ACCESS_TOKEN_EXPIRE_MINUTES : int

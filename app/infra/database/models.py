@@ -14,6 +14,7 @@ class ProjetoModel(Base):
     em_andamento: Mapped[bool] = mapped_column(Boolean, default=True)
     descricao: Mapped[str] = mapped_column(String, nullable=False)
     concluido: Mapped[bool] = mapped_column(Boolean, default=False)
+    cancelado: Mapped[bool] = mapped_column(Boolean, default=False)
     
     tarefas: Mapped[list["TarefaModel"]] = relationship("TarefaModel", back_populates="projeto", cascade="all,delete-orphan")
 

@@ -31,6 +31,7 @@ class TarefaResponse(TarefaSchema):
 class ProjetoResponse(ProjetoSchema):
     id:int
     concluido:bool
+    cancelado: bool
     tarefas: list[TarefaResponse] = []
 
     class Config():

@@ -16,18 +16,25 @@ def criar_projeto(db:Session,projeto: schemas.ProjetoSchema):
 
     return db_projeto
 
-def criar_tarefa(db:Session,tarefa: schemas.TarefaSchema,projeto_id:int):
+def criar_tarefa(db: Session, tarefa: schemas.TarefaSchema, projeto_id: int):
+    projeto = db.query(ProjetoModel).filter(
+        ProjetoModel.id == projeto_id
+    ).first()
+
+    if not projeto:
+        return None
+
     db_tarefa = TarefaModel(
-        nome = tarefa.nome,
-        responsavel = tarefa.responsavel,
-        descricao = tarefa.descricao,
-        projeto_id = projeto_id 
+        nome=tarefa.nome,
+        responsavel=tarefa.responsavel,
+        descricao=tarefa.descricao,
+        projeto_id=projeto_id
     )
 
     db.add(db_tarefa)
     db.commit()
     db.refresh(db_tarefa)
-    
+
     return db_tarefa
 
 def listar_projetos(db:Session):
@@ -40,7 +47,7 @@ def listar_por_projeto_id(projeto_id:int,db:Session):
        return db.query(ProjetoModel).filter(ProjetoModel.id==projeto_id).first()
 
 def atualizar_tarefa(projeto_id:int,tarefa_id:int, tarefa_update:schemas.TarefaUpdate, db:Session):
-    tarefa = db.query(TarefaModel).filter(TarefaModel.id==tarefa_id).first()
+    tarefa = db.query(TarefaModel).filter(TarefaModel.id==tarefa_id,TarefaModel.projeto_id == projeto_id).first()
     
     if not tarefa:
         return None
@@ -54,8 +61,8 @@ def atualizar_tarefa(projeto_id:int,tarefa_id:int, tarefa_update:schemas.TarefaU
 
     return tarefa
 
-def deletar_tarefa(tarefa_id:int,db:Session):
-    tarefa_deletar = db.query(TarefaModel).filter(TarefaModel.id==tarefa_id).first()
+def deletar_tarefa(projeto_id: int,tarefa_id:int,db:Session):
+    tarefa_deletar = db.query(TarefaModel).filter(TarefaModel.id==tarefa_id, TarefaModel.projeto_id == projeto_id).first()
 
     if not tarefa_deletar:
         return None
@@ -65,22 +72,30 @@ def deletar_tarefa(tarefa_id:int,db:Session):
 
     return {"mensagem":"Tarefa deletada com sucesso"}
 
-def cancelar_projeto(projeto_id:int, usuario_atual: UsuarioModel, db: Session):
-    projeto = db.query(ProjetoModel).filter(ProjetoModel.id==projeto_id).first()
+
+def cancelar_projeto(projeto_id: int,usuario_atual: UsuarioModel,db: Session):
+    projeto = db.query(ProjetoModel).filter(ProjetoModel.id == projeto_id).first()
 
     if not projeto:
         return "nao_encontrado"
-    
+
     if not usuario_atual.admin:
         return "não_autorizado"
-    
+
+    if projeto.concluido:
+        return "ja_concluido"
+
+    if projeto.cancelado:
+        return "ja_cancelado"
+
     projeto.em_andamento = False
-    projeto.concluido = False
-    
+    projeto.cancelado = True
+
     db.commit()
-    db.refresh(projeto) 
+    db.refresh(projeto)
 
     return projeto
+
 
 def calcular_progresso_projeto(projeto_id:int,db:Session):
     projeto = db.query(ProjetoModel).filter(ProjetoModel.id==projeto_id).first()

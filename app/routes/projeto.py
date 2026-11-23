@@ -35,17 +35,23 @@ def cancelar_projeto(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Projeto não encontrado no sistema.")
     if resultado == "não_autorizado":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Você não tem permissão para cancelar este projeto.")
+    if resultado == "ja_concluido":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,detail="Não é possível cancelar um projeto já concluído.")
+    if resultado == "ja_cancelado":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,detail="Este projeto já foi cancelado.")
 
     return resultado
 
 @router.post("/{projeto_id}/tarefas", response_model=schemas.TarefaResponse)
-def criar_tarefa(
-    projeto_id: int, 
-    tarefa: schemas.TarefaSchema, 
-    db: Session = Depends(get_db),
-    usuario_atual: models.UsuarioModel = Depends(security.obter_usuario_atual) # Adicionado caso precise registrar quem criou
-):
-    return crud.criar_tarefa(db=db, tarefa=tarefa, projeto_id=projeto_id)
+def criar_tarefa(projeto_id: int, tarefa: schemas.TarefaSchema, db: Session = Depends(get_db),
+    usuario_atual: models.UsuarioModel = Depends(security.obter_usuario_atual)):
+
+    resultado = crud.criar_tarefa(db=db, tarefa=tarefa, projeto_id=projeto_id)
+
+    if not resultado:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Projeto não encontrado no sistema")
+    
+    return resultado
 
 @router.patch("/{projeto_id}/tarefas/{tarefa_id}", response_model=schemas.TarefaResponse)
 def atualizar_tarefa(projeto_id: int, tarefa_id: int, tarefa_update: schemas.TarefaUpdate, db: Session = Depends(get_db)):
@@ -66,12 +72,12 @@ def deletar_tarefa(
     if not usuario_atual.admin:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Apenas administradores podem deletar tarefas.")
         
-    resultado = crud.deletar_tarefa(tarefa_id=tarefa_id, db=db)
+    resultado = crud.deletar_tarefa(projeto_id=projeto_id,tarefa_id=tarefa_id, db=db)
 
     if resultado is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Essa tarefa não existe no sistema")
 
-    return {"Mensagem": "Tarefa deletada com sucesso"} 
+    return resultado
 
 @router.get("/", response_model=list[schemas.ProjetoResponse])
 def listar_projetos(db: Session = Depends(get_db)):
@@ -85,17 +91,30 @@ def listar_tarefas(projeto_id: int, db: Session = Depends(get_db)):
 def listar_por_projeto_id(projeto_id: int, db: Session = Depends(get_db)):
     return crud.listar_por_projeto_id(projeto_id=projeto_id, db=db)
 
-@router.get("/", response_model=list[schemas.ProjetoResponse])
-def listar_projetos_do_usuario(db: Session = Depends(get_db),usuario_atual: models.UsuarioModel = Depends(security.obter_usuario_atual)):
 
-    projetos = crud.listar_projetos_por_usuario(db=db, usuario_id=usuario_atual.id)
-    return projetos
+def calcular_progresso_projeto(projeto_id: int, db: Session):
+    projeto = db.query(models.ProjetoModel).filter(
+        models.ProjetoModel.id == projeto_id
+    ).first()
 
-@router.get("/{projeto_id}/progresso", response_model=schemas.ProgressoResponse)
-def calcular_progresso_projeto(projeto_id: int, db: Session = Depends(get_db)):
-    resultado = crud.calcular_progresso_projeto(projeto_id=projeto_id, db=db)
+    if not projeto:
+        return None
 
-    if resultado is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Esse projeto não existe no sistema")
+    num_tarefas = len(projeto.tarefas)
 
-    return resultado
+    tarefas_concluidas = sum(
+        1 for tarefa in projeto.tarefas if tarefa.concluida
+    )
+
+    progresso = 0.0
+
+    if num_tarefas > 0:
+        progresso = (tarefas_concluidas / num_tarefas) * 100
+
+    return {
+        "projeto_id": projeto.id,
+        "titulo": projeto.nome,
+        "total_tarefas": num_tarefas,
+        "tarefas_concluidas": tarefas_concluidas,
+        "progresso": round(progresso, 2)
+    }
