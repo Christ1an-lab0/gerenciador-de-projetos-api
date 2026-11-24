@@ -85,36 +85,31 @@ def listar_projetos(db: Session = Depends(get_db)):
 
 @router.get("/{projeto_id}/tarefas", response_model=list[schemas.TarefaResponse])
 def listar_tarefas(projeto_id: int, db: Session = Depends(get_db)):
-    return crud.listar_tarefas(projeto_id=projeto_id, db=db)
+    resultado = crud.listar_tarefas(projeto_id=projeto_id, db=db)
+
+    if resultado is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail="Projeto não encontrado no sistema.")
+
+    return resultado
 
 @router.get("/{projeto_id}", response_model=schemas.ProjetoResponse)
 def listar_por_projeto_id(projeto_id: int, db: Session = Depends(get_db)):
-    return crud.listar_por_projeto_id(projeto_id=projeto_id, db=db)
+    resultado = crud.listar_por_projeto_id(projeto_id=projeto_id, db=db)
 
+    if resultado is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Projeto não encontrado no sistema."
+        )
 
-def calcular_progresso_projeto(projeto_id: int, db: Session):
-    projeto = db.query(models.ProjetoModel).filter(
-        models.ProjetoModel.id == projeto_id
-    ).first()
+    return resultado
 
-    if not projeto:
-        return None
+@router.get("/{projeto_id}/progresso", response_model=schemas.ProgressoResponse)
+def obter_progresso_projeto(projeto_id: int, db: Session = Depends(get_db)):
+    resultado = crud.calcular_progresso_projeto(projeto_id=projeto_id,db=db)
 
-    num_tarefas = len(projeto.tarefas)
+    if resultado is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,detail="Projeto não encontrado no sistema.")
 
-    tarefas_concluidas = sum(
-        1 for tarefa in projeto.tarefas if tarefa.concluida
-    )
-
-    progresso = 0.0
-
-    if num_tarefas > 0:
-        progresso = (tarefas_concluidas / num_tarefas) * 100
-
-    return {
-        "projeto_id": projeto.id,
-        "titulo": projeto.nome,
-        "total_tarefas": num_tarefas,
-        "tarefas_concluidas": tarefas_concluidas,
-        "progresso": round(progresso, 2)
-    }
+    return resultado

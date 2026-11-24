@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, model_validator
 from datetime import date
 from typing import Optional
 
@@ -8,6 +8,12 @@ class ProjetoSchema(BaseModel):
     inicio: date
     termino:date
     descricao:str
+
+    @model_validator(mode="after")
+    def validar_datas(self):
+        if self.termino < self.inicio:
+            raise ValueError("Atenção! A data de termino não pode ser anterior à data de inicio.")
+        return self
 
     class Config():
         from_attributes = True
@@ -28,15 +34,19 @@ class TarefaResponse(TarefaSchema):
         from_attributes = True
 #saida de dados
 
-class ProjetoResponse(ProjetoSchema):
-    id:int
-    concluido:bool
+class ProjetoResponse(BaseModel):
+    id: int
+    nome: str
+    inicio: date
+    termino: date
+    descricao: str
+    concluido: bool
     cancelado: bool
-    tarefas: list[TarefaResponse] = []
+    tarefas: list[TarefaResponse] = Field(default_factory=list)
 
     class Config():
         from_attributes = True
-
+        
 class TarefaUpdate(BaseModel):
     nome: Optional[str] = None
     descricao: Optional[str] = None
@@ -65,7 +75,7 @@ class UsuarioCreate(BaseModel):
     email: str
     nome: str
     sobrenome: str
-    senha: str = Field(max_length=64, description="A senha deve ter no minimo 8 caracteres.")
+    senha: str = Field(min_length=8,max_length=64, description="A senha deve ter entre 8 e 64 caracteres.")
 
     class Config:
         from_attributes = True 

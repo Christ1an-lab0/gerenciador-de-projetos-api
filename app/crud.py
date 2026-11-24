@@ -40,8 +40,13 @@ def criar_tarefa(db: Session, tarefa: schemas.TarefaSchema, projeto_id: int):
 def listar_projetos(db:Session):
     return db.query(ProjetoModel).all()
 
-def listar_tarefas(projeto_id:int, db:Session):
-    return db.query(TarefaModel).filter(TarefaModel.projeto_id==projeto_id).all()
+def listar_tarefas(projeto_id: int, db: Session):
+    projeto = db.query(ProjetoModel).filter(ProjetoModel.id == projeto_id).first()
+
+    if not projeto:
+        return None
+
+    return db.query(TarefaModel).filter(TarefaModel.projeto_id == projeto_id).all()
 
 def listar_por_projeto_id(projeto_id:int,db:Session):
        return db.query(ProjetoModel).filter(ProjetoModel.id==projeto_id).first()
@@ -97,27 +102,28 @@ def cancelar_projeto(projeto_id: int,usuario_atual: UsuarioModel,db: Session):
     return projeto
 
 
-def calcular_progresso_projeto(projeto_id:int,db:Session):
-    projeto = db.query(ProjetoModel).filter(ProjetoModel.id==projeto_id).first()
+def calcular_progresso_projeto(projeto_id: int, db: Session):
+    projeto = db.query(ProjetoModel).filter(ProjetoModel.id == projeto_id).first()
 
     if not projeto:
         return None
-    
+
     num_tarefas = len(projeto.tarefas)
 
-    if num_tarefas == 0:
-        return {"projeto_id": projeto.id, "progresso_percentual": 0.0}
-    
-    tarefas_concluidas = sum(1 for t in projeto.tarefas if t.concluida)
-    progresso = (tarefas_concluidas / num_tarefas) * 100
-    
+    tarefas_concluidas = sum(1 for tarefa in projeto.tarefas if tarefa.concluida)
+
+    progresso = 0.0
+
+    if num_tarefas > 0:
+        progresso = (tarefas_concluidas / num_tarefas) * 100
+
     return {
         "projeto_id": projeto.id,
         "titulo": projeto.nome,
         "total_tarefas": num_tarefas,
         "tarefas_concluidas": tarefas_concluidas,
         "progresso": round(progresso, 2)
-        }
+    }
 
 def buscar_usuario(email: str, db: Session):
     return db.query(UsuarioModel).filter(UsuarioModel.email == email).first()
