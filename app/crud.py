@@ -150,26 +150,31 @@ def buscar_usuario_id(usuario_id: int, db: Session):
     return db.query(UsuarioModel).filter(UsuarioModel.id==usuario_id).first()
 
 def deletar_usuario(usuario_id:int, usuario_atual: UsuarioModel, db: Session):
-    # Correção aplicada aqui: UsuarioModel.id == usuario_id
+    if not usuario_atual.admin:
+        return "não_autorizado"
+    
+    if usuario_id == usuario_atual.id:
+        return "auto_exclusao"
+
     usuario = db.query(UsuarioModel).filter(UsuarioModel.id == usuario_id).first()
 
     if not usuario:
         return "nao_encontrado"
-    
-    if not usuario_atual.admin and usuario_id != usuario_atual.id:
-        return "não_autorizado"
-    
+
     db.delete(usuario)
     db.commit()
 
     return {"mensagem":"Usuario deletado com sucesso"}
     
 def definir_usuario_como_admin(usuario_id:int, definir_admin: schemas.UsuarioUpdate, usuario_atual: UsuarioModel, db: Session):
-    if usuario_atual.id == usuario_id:
-        return "auto_modificacao"
-    
     if not usuario_atual.admin:
         return "nao_autorizado"
+    
+    if usuario_atual.id == usuario_id:
+        return "auto_modificacao"
+        
+    if definir_admin.admin is None:
+        return "dados_invalidos"
     
     usuario = db.query(UsuarioModel).filter(UsuarioModel.id==usuario_id).first()
 

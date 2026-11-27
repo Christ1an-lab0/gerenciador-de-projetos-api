@@ -20,19 +20,22 @@ def verificar_senha(sem_hash: str, com_hash: str):
 
 def criar_access_token(id_usuario, duracao_token = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)):
     data_expiracao = datetime.now(timezone.utc) + duracao_token
-    dict_info = {"sub": str(id_usuario), "exp": data_expiracao}
+    dict_info = {"sub": str(id_usuario), "exp": data_expiracao, "type": "access"}
     jwt_codificado = jwt.encode(dict_info, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return jwt_codificado
 
 def criar_refresh_token(id_usuario, duracao_token = timedelta(minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES)):
     data_expiracao = datetime.now(timezone.utc) + duracao_token
-    dict_info = {"sub":str(id_usuario), "exp":data_expiracao}
+    dict_info = {"sub":str(id_usuario), "exp":data_expiracao, "type": "refresh"}
     jwt_codificado = jwt.encode(dict_info,settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return jwt_codificado 
 
 def verificar_refresh_token(refresh_token: str):
     try:
         payload = jwt.decode(refresh_token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        if payload.get("type") != "refresh":
+            return None
+        user_id = payload.get("sub")
         user_id: str = payload.get("sub")
         if user_id is None:
             return None
@@ -51,6 +54,12 @@ def obter_usuario_atual(token: str | None = Depends(oauth2_scheme), db: Session 
     try:
         jwt_decodificado = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         usuario_id: str | None = jwt_decodificado.get("sub")
+
+        if jwt_decodificado.get("type") != "access":
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Tipo de token inválido",
+            headers=headers_auth
+            )
 
         if usuario_id is None:
             raise HTTPException(
@@ -74,5 +83,8 @@ def obter_usuario_atual(token: str | None = Depends(oauth2_scheme), db: Session 
             detail="Usuário não encontrado",
             headers=headers_auth
         )
-    
+    if not usuario.ativo:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Usuário desativado") 
+
+
     return usuario

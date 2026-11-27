@@ -32,10 +32,11 @@ class TarefaModel(Base):
 
 class UsuarioModel(Base):
     __tablename__ = "usuario"
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    email: Mapped[str] = mapped_column(String, nullable=False)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String,nullable=False,unique=True)
     nome: Mapped[str] = mapped_column(String, nullable=False)
     sobrenome: Mapped[str] = mapped_column(String, nullable=False)
     senha: Mapped[str] = mapped_column(String, nullable=False)
-    ativo: Mapped[bool] = mapped_column(Boolean, default=True)
-    admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    ativo: Mapped[bool] = mapped_column(default=True)
+    admin: Mapped[bool] = mapped_column(default=False)
