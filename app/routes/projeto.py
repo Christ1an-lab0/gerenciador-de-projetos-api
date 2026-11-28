@@ -20,7 +20,7 @@ def criar_novo_projeto(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Apenas administradores podem criar novos projetos."
         )
-    # Dica: se o seu crud precisar do ID do usuário, passe aqui: usuario_id=usuario_atual.id
+    
     return crud.criar_projeto(db=db, projeto=projeto)
 
 @router.patch("/{projeto_id}/cancelar", response_model=schemas.ProjetoResponse)

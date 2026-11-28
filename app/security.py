@@ -20,7 +20,7 @@ def verificar_senha(sem_hash: str, com_hash: str):
 
 def criar_access_token(id_usuario, duracao_token = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)):
     data_expiracao = datetime.now(timezone.utc) + duracao_token
-    dict_info = {"sub": str(id_usuario), "exp": data_expiracao, "type": "access"}
+    dict_info = {"sub": str(id_usuario), "exp": data_expiracao, "   ": "access"}
     jwt_codificado = jwt.encode(dict_info, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return jwt_codificado
 

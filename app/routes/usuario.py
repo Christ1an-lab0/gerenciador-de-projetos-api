@@ -36,7 +36,7 @@ def criar_usuario(novo_usuario: schemas.UsuarioCreate, db: Session = Depends(get
     
     return crud.criar_usuario(db=db, novo_usuario=novo_usuario)
 
-# Corrigido para responder em /usuarios/ evitando duplicidade (/usuarios/usuarios/)
+# Corrigido para responder em /usuarios/ 
 @router.get("/usuarios", response_model=list[schemas.UsuarioResponse])
 def listar_usuarios(usuario_atual: models.UsuarioModel = Depends(security.obter_usuario_atual), db: Session = Depends(get_db)):
     
