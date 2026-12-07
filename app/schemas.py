@@ -2,37 +2,45 @@ from pydantic import BaseModel, Field, model_validator
 from datetime import date
 from typing import Optional
 
-#entrada de dados
+
+# entrada de dados
 class ProjetoSchema(BaseModel):
     nome: str
     inicio: date
-    termino:date
-    descricao:str
+    termino: date
+    descricao: str
 
     @model_validator(mode="after")
     def validar_datas(self):
         if self.termino < self.inicio:
-            raise ValueError("Atenção! A data de termino não pode ser anterior à data de inicio.")
+            raise ValueError(
+                "Atenção! A data de termino não pode ser anterior à data de inicio."
+            )
         return self
 
-    class Config():
+    class Config:
         from_attributes = True
+
 
 class TarefaSchema(BaseModel):
-    nome:str
-    responsavel:str
-    descricao:str
+    nome: str
+    responsavel: str
+    descricao: str
 
-    class Config():
+    class Config:
         from_attributes = True
+
 
 class TarefaResponse(TarefaSchema):
-    id:int
-    concluida:bool
+    id: int
+    concluida: bool
 
-    class Config():
+    class Config:
         from_attributes = True
-#saida de dados
+
+
+# saida de dados
+
 
 class ProjetoResponse(BaseModel):
     id: int
@@ -44,22 +52,25 @@ class ProjetoResponse(BaseModel):
     cancelado: bool
     tarefas: list[TarefaResponse] = Field(default_factory=list)
 
-    class Config():
+    class Config:
         from_attributes = True
-        
+
+
 class TarefaUpdate(BaseModel):
     nome: Optional[str] = None
     descricao: Optional[str] = None
-    concluida: Optional[bool] = None   
-
-    class Config():
-        from_attributes = True
-
-class MensagemResponse(BaseModel):
-    mensagem:str
+    concluida: Optional[bool] = None
 
     class Config:
         from_attributes = True
+
+
+class MensagemResponse(BaseModel):
+    mensagem: str
+
+    class Config:
+        from_attributes = True
+
 
 class ProgressoResponse(BaseModel):
     projeto_id: int
@@ -71,28 +82,37 @@ class ProgressoResponse(BaseModel):
     class Config:
         from_attributes = True
 
+
 class UsuarioCreate(BaseModel):
     email: str
     nome: str
     sobrenome: str
-    senha: str = Field(min_length=8,max_length=64, description="A senha deve ter entre 8 e 64 caracteres.")
-
-    class Config:
-        from_attributes = True 
-
-class UsuarioResponse(BaseModel): #Com o baseModel, nos criamos a classe do zero e não trazemos dados sensiveis do UsuarioCreate
-    id: int
-    email: str
-    nome:str
-    sobrenome:str
-    ativo:bool
-    admin:bool
+    senha: str = Field(
+        min_length=8,
+        max_length=64,
+        description="A senha deve ter entre 8 e 64 caracteres.",
+    )
 
     class Config:
         from_attributes = True
 
+
+class UsuarioResponse(
+    BaseModel
+):  # Com o baseModel, nos criamos a classe do zero e não trazemos dados sensiveis do UsuarioCreate
+    id: int
+    email: str
+    nome: str
+    sobrenome: str
+    ativo: bool
+    admin: bool
+
+    class Config:
+        from_attributes = True
+
+
 class UsuarioUpdate(BaseModel):
-    admin:Optional[bool] = None
+    admin: Optional[bool] = None
 
     class Config:
         from_attributes = True
@@ -111,5 +131,3 @@ class RequsicaoRefresh(BaseModel):
 
     class Config:
         from_attributes = True
-
-
